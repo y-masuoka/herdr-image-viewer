@@ -1,60 +1,64 @@
 # herdr-image-viewer
 
-[herdr](https://herdr.dev) のペインで画像を見るためのビューアと、Claude Code に「作った画像をユーザーに見せる」手順を教えるスキルのセットです。
+English | [日本語](README.ja.md)
 
-- サムネイル一覧を右の細い分割ペインに表示
-- クリック / Enter でタブ全体に拡大、←→ で前後の画像へ
-- 縦長のスクショはスクロール・ズームできる（↑↓/ホイール、+/-、0 で全体、w で横幅）
-- クリック / Esc で一覧に戻る、q で閉じる
+An image viewer for [herdr](https://herdr.dev) panes, plus a Claude Code skill that teaches Claude how to show the images it creates to you.
 
-Kitty graphics を使うので、外側のターミナルは Ghostty / kitty / WezTerm など Kitty graphics 対応のものが必要です（macOS のターミナル.app は非対応）。
-画像の変換に `sips` を使うため、今のところ macOS 専用です。
+- Shows a thumbnail grid in a narrow split pane on the right
+- Click / Enter to zoom the pane to the whole tab, ←→ to move between images
+- Tall screenshots can be scrolled and zoomed (↑↓ / wheel, +/-, `0` fit whole, `w` fit width)
+- Click / Esc to go back to the grid, `q` to close
 
-## インストール
+It uses the Kitty graphics protocol, so the outer terminal must support it (Ghostty, kitty, WezTerm, etc. — macOS Terminal.app does not).
+Image conversion uses `sips`, so it is macOS only for now.
 
-### 1. herdr プラグイン（ビューア本体）
+## Install
+
+### 1. herdr plugin (the viewer)
 
 ```sh
 herdr plugin install y-masuoka/herdr-image-viewer
 ```
 
-Claude Code プラグイン（下記）を入れると、Claude からは `herdr-img` が自動で使えます。
-自分のシェルからも `herdr-img` を使いたい場合は PATH に置いてください（任意）。
+If you install the Claude Code plugin below, Claude can use `herdr-img` automatically.
+To use `herdr-img` from your own shell as well, put it on your PATH (optional):
 
 ```sh
-ln -s "<インストール先>/bin/herdr-img" ~/.local/bin/herdr-img
+ln -s "<install dir>/bin/herdr-img" ~/.local/bin/herdr-img
 ```
 
-### 2. Claude Code プラグイン（スキル）
+### 2. Claude Code plugin (the skill)
 
-Claude Code で次を実行します。
+Run in Claude Code:
 
 ```
 /plugin marketplace add y-masuoka/herdr-image-viewer
 /plugin install herdr-image-viewer@herdr-image-viewer
 ```
 
-`show-images` スキルが入り、Claude がスクショなどを作ったときに
+This installs the `show-images` skill. When Claude creates a screenshot or other image, it will:
 
-1. 画像をチャットに表示する（スマホの Claude アプリから見られる）
-2. herdr の中で動いているときは、隣のペインにビューアを開く
+1. Show the image in the chat (so you can see it from the Claude mobile app)
+2. When running inside herdr, also open the viewer in a neighboring pane
 
-の両方を行うようになります。
-
-## 使い方
+## Usage
 
 ```sh
-herdr-img --split <フォルダ>          # フォルダ内の画像をサムネイル一覧で（右に分割）
-herdr-img --split <画像>              # 1枚を拡大表示で（同じフォルダの画像は ←→ で移動）
-herdr-img --split <a.png> <b.png>     # 指定した画像だけ
-herdr-img --down <フォルダ>           # 下に分割
-herdr-img --last                     # 前回の画像をもう一度
+herdr-img --split <dir>              # thumbnail grid of the images in a folder (split right)
+herdr-img --split <image>            # open one image zoomed (←→ moves through the same folder)
+herdr-img --split <a.png> <b.png>    # only the given images
+herdr-img --down <dir>               # split below
+herdr-img --last                     # reopen the last images
 ```
 
-### 環境変数
+### Environment variables
 
-| 変数 | 内容 |
+| Variable | Description |
 | --- | --- |
-| `HERDR_IMG_PLACEMENT` | 既定の開き方（`overlay` / `split`） |
-| `HERDR_IMG_SPLIT_SHRINK` | 一覧表示時に分割ペインを縮める量（既定 0.2） |
-| `HERDR_IMG_CROP=sips` | 拡大表示の切り出しを Kitty の範囲指定ではなく sips で行う（表示が崩れる環境向け） |
+| `HERDR_IMG_PLACEMENT` | Default placement (`overlay` / `split`) |
+| `HERDR_IMG_SPLIT_SHRINK` | How much to shrink the split pane in grid mode (default 0.2) |
+| `HERDR_IMG_CROP=sips` | Crop the zoomed view with sips instead of Kitty source rectangles (for terminals where the view looks broken) |
+
+## License
+
+MIT
