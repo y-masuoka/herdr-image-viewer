@@ -1,0 +1,61 @@
+#!/bin/sh
+# Usage:
+#   herdr-img                 今いるフォルダの画像を一覧表示
+#   herdr-img <dir>           フォルダ内の画像を一覧表示
+#   herdr-img <file>          その画像を拡大表示（同じフォルダの画像を左右で移動）
+#   herdr-img <a.png> <b.png> 指定した画像だけを一覧表示
+#   herdr-img --last          前回表示した画像をもう一度開く
+#
+# Options:
+#   --split   右側に分割ペインで開く（デフォルトは今のペインに重ねて全画面表示）
+#   --down    下側に分割ペインで開く
+#   環境変数 HERDR_IMG_PLACEMENT=split でデフォルトを分割表示にできる
+set -e
+
+HERDR="${HERDR_BIN_PATH:-herdr}"
+placement="${HERDR_IMG_PLACEMENT:-overlay}"
+direction="right"
+last=0
+paths=""
+
+for a in "$@"; do
+  case "$a" in
+    --split) placement="split"; direction="right" ;;
+    --down)  placement="split"; direction="down" ;;
+    --overlay) placement="overlay" ;;
+    --last)  last=1 ;;
+    *)
+      if [ ! -e "$a" ]; then
+        echo "herdr-img: not found: $a" >&2
+        exit 1
+      fi
+      paths="${paths}$(realpath "$a")
+"
+      ;;
+  esac
+done
+
+if [ "$last" = 0 ] && [ -z "$paths" ]; then
+  paths="$(realpath "$PWD")
+"
+fi
+
+registry="$HOME/.cache/herdr-image-viewer/panes"
+
+# 同じタブに前のビューアが残っていれば閉じる（ビューアは1タブに1つ）
+if [ -n "$HERDR_TAB_ID" ] && [ -f "$registry/$HERDR_TAB_ID" ]; then
+  old=$(cat "$registry/$HERDR_TAB_ID")
+  [ -n "$old" ] && "$HERDR" pane close "$old" >/dev/null 2>&1 || true
+  rm -f "$registry/$HERDR_TAB_ID"
+fi
+
+set -- --plugin image-viewer --entrypoint viewer --placement "$placement"
+[ "$placement" = "split" ] && set -- "$@" --direction "$direction"
+# 今見ている画面ではなく、このコマンドを実行したペインの隣に開く
+[ -n "$HERDR_PANE_ID" ] && set -- "$@" --target-pane "$HERDR_PANE_ID"
+
+exec "$HERDR" plugin pane open "$@" \
+  --env "HERDR_IMG_PATHS=${paths}" \
+  --env "HERDR_IMG_PLACEMENT=${placement}" \
+  --env "HERDR_IMG_DIRECTION=${direction}" \
+  --focus >/dev/null

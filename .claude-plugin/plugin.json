@@ -1,0 +1,7 @@
+{
+  "name": "herdr-image-viewer",
+  "description": "Show screenshots both in the Claude chat and in a herdr side pane (Kitty graphics image viewer)",
+  "version": "0.1.0",
+  "repository": "https://github.com/y-masuoka/herdr-image-viewer",
+  "license": "MIT"
+}

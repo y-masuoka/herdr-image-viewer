@@ -1,0 +1,16 @@
+{
+  "name": "herdr-image-viewer",
+  "owner": {
+    "name": "herdr-image-viewer"
+  },
+  "metadata": {
+    "description": "Image viewer for herdr panes and a skill that shows screenshots in both the Claude chat and herdr"
+  },
+  "plugins": [
+    {
+      "name": "herdr-image-viewer",
+      "source": "./",
+      "description": "Show screenshots both in the Claude chat and in a herdr side pane"
+    }
+  ]
+}
