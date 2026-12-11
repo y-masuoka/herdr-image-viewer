@@ -1,5 +1,7 @@
 # herdr-image-viewer
 
+[![Tests](https://github.com/y-masuoka/herdr-image-viewer/actions/workflows/tests.yml/badge.svg)](https://github.com/y-masuoka/herdr-image-viewer/actions/workflows/tests.yml)
+
 English | [日本語](README.ja.md)
 
 An image viewer for [herdr](https://herdr.dev) panes, plus a Claude Code skill that teaches Claude how to show the images it creates to you.
@@ -8,6 +10,7 @@ An image viewer for [herdr](https://herdr.dev) panes, plus a Claude Code skill t
 - Click / Enter to zoom the pane to the whole tab, ←→ to move between images
 - Tall screenshots can be scrolled and zoomed (↑↓ / wheel, +/-, `0` fit whole, `w` fit width)
 - Click / Esc to go back to the grid, `q` to close
+- Closing the pane the viewer was opened next to closes the viewer too
 
 It uses the Kitty graphics protocol, so the outer terminal must support it (Ghostty, kitty, WezTerm, etc. — macOS Terminal.app does not).
 Image conversion uses `sips`, so it is macOS only for now.
@@ -58,6 +61,15 @@ herdr-img --last                     # reopen the last images
 | `HERDR_IMG_PLACEMENT` | Default placement (`overlay` / `split`) |
 | `HERDR_IMG_SPLIT_SHRINK` | How much to shrink the split pane in grid mode (default 0.2) |
 | `HERDR_IMG_CROP=sips` | Crop the zoomed view with sips instead of Kitty source rectangles (for terminals where the view looks broken) |
+
+## Development
+
+```sh
+herdr plugin link .                                        # use this checkout as the installed plugin
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests
+```
+
+The tests need no extra packages. They use a fake terminal and a fake `herdr` binary, so they never touch your running herdr session.
 
 ## License
 

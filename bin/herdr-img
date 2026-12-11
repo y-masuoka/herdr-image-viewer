@@ -40,7 +40,8 @@ if [ "$last" = 0 ] && [ -z "$paths" ]; then
 "
 fi
 
-registry="$HOME/.cache/herdr-image-viewer/panes"
+# registry.py と同じ場所（テストでは HERDR_IMG_REGISTRY で差し替える）
+registry="${HERDR_IMG_REGISTRY:-$HOME/.cache/herdr-image-viewer}/panes"
 
 # 同じタブに前のビューアが残っていれば閉じる（ビューアは1タブに1つ）
 if [ -n "$HERDR_TAB_ID" ] && [ -f "$registry/$HERDR_TAB_ID" ]; then
@@ -52,7 +53,10 @@ fi
 set -- --plugin image-viewer --entrypoint viewer --placement "$placement"
 [ "$placement" = "split" ] && set -- "$@" --direction "$direction"
 # 今見ている画面ではなく、このコマンドを実行したペインの隣に開く
-[ -n "$HERDR_PANE_ID" ] && set -- "$@" --target-pane "$HERDR_PANE_ID"
+# 隣のペインが閉じられたらビューアも閉じる（hook.py）ため、どのペインの隣かを渡す
+if [ -n "$HERDR_PANE_ID" ]; then
+  set -- "$@" --target-pane "$HERDR_PANE_ID" --env "HERDR_IMG_OWNER=${HERDR_PANE_ID}"
+fi
 
 exec "$HERDR" plugin pane open "$@" \
   --env "HERDR_IMG_PATHS=${paths}" \

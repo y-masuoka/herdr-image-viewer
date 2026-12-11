@@ -16,6 +16,8 @@ import termios
 import tty
 import unicodedata
 
+import registry
+
 EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".bmp", ".tif", ".tiff"}
 STATE_DIR = os.environ.get("HERDR_PLUGIN_STATE_DIR") or os.path.expanduser("~/.cache/herdr-image-viewer")
 CACHE_DIR = os.path.join(STATE_DIR, "cache")
@@ -783,17 +785,15 @@ def main():
     pane.shrink()
     pane.sync(mode)
 
-    # herdr-img が次に開くとき、このビューアを閉じられるように pane id を記録する
-    registry = os.path.expanduser("~/.cache/herdr-image-viewer/panes")
+    # 記録しておく: herdr-img が次に開くとき前のビューアを閉じるため（panes/<tab>）と、
+    # 隣のペインが閉じられたら hook.py がこのビューアも閉じるため（owners/<pane>）
     tab = os.environ.get("HERDR_TAB_ID")
-    reg_file = os.path.join(registry, tab) if tab and pane.pane else None
-    if reg_file:
-        try:
-            os.makedirs(registry, exist_ok=True)
-            with open(reg_file, "w") as f:
-                f.write(pane.pane)
-        except OSError:
-            reg_file = None
+    owner = os.environ.get("HERDR_IMG_OWNER")
+    if pane.pane:
+        if tab:
+            registry.write("panes", tab, pane.pane)
+        if owner and owner != pane.pane:
+            registry.write("owners", owner, pane.pane)
 
     with Term() as term:
         v = Viewer(term, files, index, mode)
@@ -820,13 +820,8 @@ def main():
             cleanup_crops()
             save_last(v.files, v.sel)
             pane.sync("grid")
-            if reg_file:
-                try:
-                    with open(reg_file) as f:
-                        if f.read().strip() == pane.pane:
-                            os.remove(reg_file)
-                except OSError:
-                    pass
+            if pane.pane:
+                registry.forget_viewer(pane.pane)
 
 
 if __name__ == "__main__":
