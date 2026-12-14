@@ -1,15 +1,15 @@
 #!/bin/sh
 # Usage:
-#   herdr-img                 今いるフォルダの画像を一覧表示
-#   herdr-img <dir>           フォルダ内の画像を一覧表示
-#   herdr-img <file>          その画像を拡大表示（同じフォルダの画像を左右で移動）
-#   herdr-img <a.png> <b.png> 指定した画像だけを一覧表示
-#   herdr-img --last          前回表示した画像をもう一度開く
+#   herdr-img                 grid of the images in the current folder
+#   herdr-img <dir>           grid of the images in a folder
+#   herdr-img <file>          open one image zoomed (←→ moves through the same folder)
+#   herdr-img <a.png> <b.png> grid of only the given images
+#   herdr-img --last          reopen the last images
 #
 # Options:
-#   --split   右側に分割ペインで開く（デフォルトは今のペインに重ねて全画面表示）
-#   --down    下側に分割ペインで開く
-#   環境変数 HERDR_IMG_PLACEMENT=split でデフォルトを分割表示にできる
+#   --split   open in a split pane on the right (default: overlay the current pane)
+#   --down    open in a split pane below
+#   Set HERDR_IMG_PLACEMENT=split to make split the default
 set -e
 
 HERDR="${HERDR_BIN_PATH:-herdr}"
@@ -40,10 +40,10 @@ if [ "$last" = 0 ] && [ -z "$paths" ]; then
 "
 fi
 
-# registry.py と同じ場所（テストでは HERDR_IMG_REGISTRY で差し替える）
+# Same location as registry.py (tests override it with HERDR_IMG_REGISTRY)
 registry="${HERDR_IMG_REGISTRY:-$HOME/.cache/herdr-image-viewer}/panes"
 
-# 同じタブに前のビューアが残っていれば閉じる（ビューアは1タブに1つ）
+# Close the previous viewer in this tab, if any (one viewer per tab)
 if [ -n "$HERDR_TAB_ID" ] && [ -f "$registry/$HERDR_TAB_ID" ]; then
   old=$(cat "$registry/$HERDR_TAB_ID")
   [ -n "$old" ] && "$HERDR" pane close "$old" >/dev/null 2>&1 || true
@@ -52,8 +52,8 @@ fi
 
 set -- --plugin image-viewer --entrypoint viewer --placement "$placement"
 [ "$placement" = "split" ] && set -- "$@" --direction "$direction"
-# 今見ている画面ではなく、このコマンドを実行したペインの隣に開く
-# 隣のペインが閉じられたらビューアも閉じる（hook.py）ため、どのペインの隣かを渡す
+# Open next to the pane that ran this command, not the focused one.
+# Pass that pane along so hook.py can close the viewer when the pane closes.
 if [ -n "$HERDR_PANE_ID" ]; then
   set -- "$@" --target-pane "$HERDR_PANE_ID" --env "HERDR_IMG_OWNER=${HERDR_PANE_ID}"
 fi

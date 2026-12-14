@@ -4,6 +4,8 @@
 
 English | [日本語](README.ja.md)
 
+![Demo: a thumbnail grid opens next to the shell, then images are zoomed, switched and scrolled](docs/demo.gif)
+
 An image viewer for [herdr](https://herdr.dev) panes, plus a Claude Code skill that teaches Claude how to show the images it creates to you.
 
 - Shows a thumbnail grid in a narrow split pane on the right

@@ -24,26 +24,26 @@ CACHE_DIR = os.path.join(STATE_DIR, "cache")
 LAST_FILE = os.path.join(STATE_DIR, "last.json")
 
 THUMB_PX = 480
-SRC_PX = 6000          # 拡大表示の元画像の最大辺（これより大きいものだけ縮小する）
+SRC_PX = 6000          # max side of the zoom source image (only larger images are shrunk)
 THUMB_TARGET_COLS = 30
 
-# ズーム関連（k = 元画像 1px あたりのセル数）
-AUTO_MAX_K = 1 / 8     # 自動表示で横幅に合わせるとき、元画像 8px を 1 セルより大きくしない
-MAX_K = 1.0            # 最大ズーム（元画像 1px = 1 セル）
+# Zoom (k = cells per source pixel)
+AUTO_MAX_K = 1 / 8     # when auto-fitting to width, never show 8 source px larger than 1 cell
+MAX_K = 1.0            # max zoom (1 source px = 1 cell)
 ZOOM_STEP = 1.5
-KEY_STEP = 0.3         # 矢印キー1回のスクロール量（表示範囲に対する割合）
+KEY_STEP = 0.3         # scroll per arrow key (fraction of the visible area)
 WHEEL_STEP = 0.15
 
-# 分割ペインで開いたとき、一覧表示用にどれだけ狭めるか（0.5 で開くので 0.2 で幅 30%）
+# how much to shrink a split pane for the grid (opens at 0.5, so 0.2 gives 30% width)
 SPLIT_SHRINK = float(os.environ.get("HERDR_IMG_SPLIT_SHRINK", "0.2"))
 
 ESC = "\x1b"
 CLEAR_IMAGES = "\x1b_Ga=d,d=A,q=2\x1b\\"
-SYNC_BEGIN = "\x1b[?2026h"  # synchronized output: 描画途中を見せない
+SYNC_BEGIN = "\x1b[?2026h"  # synchronized output: never show a half-drawn frame
 SYNC_END = "\x1b[?2026l"
 
-# 拡大表示: 画像は1回だけ送り、スクロール時は表示範囲（Kitty の x,y,w,h）だけ差し替える。
-# 表示がおかしい場合は HERDR_IMG_CROP=sips で、毎回 sips で切り出す方式に戻せる。
+# Zoomed view: send the image once and, when scrolling, only change the source rectangle (Kitty x,y,w,h).
+# If the view looks broken, HERDR_IMG_CROP=sips falls back to cropping with sips every time.
 USE_SRC_RECT = os.environ.get("HERDR_IMG_CROP", "rect") != "sips"
 FULL_IMAGE_ID = 4242
 
@@ -157,7 +157,7 @@ def crop(src, x, y, cw, ch):
     if not size:
         return None
     w, h = size
-    # sips は --cropOffset に 0 を渡すと「指定なし」とみなして中央を切り出すので、最小 1 にする
+    # sips treats a --cropOffset of 0 as "not given" and crops the center, so use at least 1
     x, y = max(1, min(x, w - 2)), max(1, min(y, h - 2))
     cw, ch = max(1, min(cw, w - x)), max(1, min(ch, h - y))
     key = (src, x, y, cw, ch)
@@ -447,7 +447,7 @@ class Viewer:
         d = os.path.dirname(self.files[self.sel]) if self.files else ""
         out.append(self.header_footer(
             f"{len(self.files)} images  {d}",
-            "←↑↓→ 選択   Enter/クリック 拡大   PgUp/PgDn ページ   q/Esc 閉じる"))
+            "←↑↓→ select   Enter/click zoom   PgUp/PgDn page   q/Esc close"))
         self.rects = []
         for r in range(nrow):
             for ci in range(ncol):
@@ -493,9 +493,9 @@ class Viewer:
         H = (lines - 2) * self.t.cell_ratio
         k0 = min(W / w, H / h)
         if self.f is None:
-            # 縦長・横長でも読めるよう、横幅いっぱいを基本にする（ただし拡大しすぎない）
+            # Fit to width by default so tall and wide images stay readable (but don't zoom in too far)
             k = max(k0, min(W / w, AUTO_MAX_K))
-            if k0 >= k * 0.75:  # ほぼ収まるなら少しのスクロールより全体表示を優先
+            if k0 >= k * 0.75:  # if it almost fits, show the whole image rather than scroll a little
                 k = k0
         else:
             k = k0 * self.f
@@ -511,7 +511,7 @@ class Viewer:
         path = self.files[self.sel]
         m = self.view_metrics()
         self.metrics = m
-        # 同じ画像・同じペインサイズなら、画面を消さずに表示範囲だけ差し替える（ちらつき防止）
+        # Same image and pane size: only swap the source rectangle without clearing (no flicker)
         key = (path, cols, lines)
         incremental = USE_SRC_RECT and m is not None and self.full_key == key
         out = [SYNC_BEGIN]
@@ -551,7 +551,7 @@ class Viewer:
         dims = f"  {orig[0]}x{orig[1]}" if orig else ""
         out.append(self.header_footer(
             f"[{self.sel + 1}/{len(self.files)}] {os.path.basename(path)}{dims}{zoom_txt}",
-            "↑↓/ホイール スクロール  ←→ 前/次  +/- ズーム  0 全体  w 横幅  クリック/Esc 一覧  q 閉じる"))
+            "↑↓/wheel scroll  ←→ prev/next  +/- zoom  0 fit  w width  click/Esc grid  q close"))
         out.append(SYNC_END)
         self.t.write("".join(out))
         self.full_key = key if m is not None else None
@@ -768,7 +768,7 @@ class PaneControl:
 def main():
     files, index, mode = resolve_input()
     if not files:
-        print("画像が見つかりませんでした。何かキーを押すと閉じます。")
+        print("No images found. Press any key to close.")
         fd = sys.stdin.fileno()
         old = termios.tcgetattr(fd)
         try:
@@ -785,8 +785,8 @@ def main():
     pane.shrink()
     pane.sync(mode)
 
-    # 記録しておく: herdr-img が次に開くとき前のビューアを閉じるため（panes/<tab>）と、
-    # 隣のペインが閉じられたら hook.py がこのビューアも閉じるため（owners/<pane>）
+    # Record this viewer: herdr-img closes it before opening the next one (panes/<tab>),
+    # and hook.py closes it when the pane it was opened next to closes (owners/<pane>)
     tab = os.environ.get("HERDR_TAB_ID")
     owner = os.environ.get("HERDR_IMG_OWNER")
     if pane.pane:

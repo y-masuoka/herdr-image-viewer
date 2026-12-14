@@ -17,7 +17,7 @@ title = "Open last images"
 contexts = ["workspace"]
 command = ["sh", "bin/herdr-img", "--last"]
 
-# 隣のペイン（ビューアを開いたペイン）が閉じられたら、ビューアも閉じる
+# Close the viewer when the pane it was opened next to closes
 [[events]]
 on = "pane.closed"
 command = ["python3", "hook.py"]
